@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>TODO LIST</title>
+    <style>
+        body {
+            font-family: Arial;
+            background: #f4f4f4;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            width: 450px;
+            margin: auto;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px #aaa;
+        }
+
+        h1 { text-align: center; }
+
+        .input-box {
+            display: flex;
+            margin-bottom: 20px;
+        }
+
+        .input-box input {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid #888;
+            border-radius: 4px;
+        }
+
+        .input-box button {
+            margin-left: 10px;
+            padding: 10px 15px;
+            background: #3498db;
+            color: white;
+            border: none;
+            border-radius: 4px;
+        }
+
+        .todo {
+            background: #eee;
+            padding: 10px;
+            border-radius: 5px;
+            margin-top: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .todo.completed span {
+            text-decoration: line-through;
+            color: gray;
+        }
+
+        button.delete {
+            background: red;
+            color: white;
+            border: none;
+            padding: 5px 8px;
+            border-radius: 4px;
+        }
+
+        button.edit {
+            background: orange;
+            color: white;
+            border: none;
+            padding: 5px 8px;
+            border-radius: 4px;
+        }
+
+        button.done {
+            background: green;
+            color: white;
+            border: none;
+            padding: 5px 8px;
+            border-radius: 4px;
+            margin-right: 5px;
+        }
+
+    </style>
+</head>
+
+<body>
+<div class="container">
+    <h1>TODO LIST</h1>
+
+    <div class="input-box">
+        <input type="text" id="task" placeholder="Enter task">
+        <button onclick="addTodo()">Add</button>
+    </div>
+
+    <div id="todos"></div>
+</div>
+
+
+<script>
+function loadTodos() {
+    fetch("/list/")
+    .then(res => res.json())
+    .then(data => {
+        let html = "";
+        data.forEach(todo => {
+            html += `
+            <div class="todo ${todo.completed ? 'completed' : ''}">
+                <span>${todo.title}</span>
+                <div>
+                    <button class="done" onclick="toggleComplete(${todo.id}, ${todo.completed})">
+                        ${todo.completed ? 'Undo' : 'Done'}
+                    </button>
+                    <button class="edit" onclick="editTodo(${todo.id}, '${todo.title}')">Edit</button>
+                    <button class="delete" onclick="deleteTodo(${todo.id})">Delete</button>
+                </div>
+            </div>`;
+        });
+        document.getElementById("todos").innerHTML = html;
+    });
+}
+
+function addTodo() {
+    const task = document.getElementById("task").value;
+    if (task === "") return alert("Please enter a task");
+
+    fetch("/add/", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({title: task, completed: false})
+    }).then(() => {
+        document.getElementById("task").value = "";
+        loadTodos();
+    });
+}
+
+function deleteTodo(id) {
+    fetch(`/delete/${id}/`, {method: "DELETE"})
+    .then(() => loadTodos());
+}
+
+function editTodo(id, currentTitle) {
+    const newTitle = prompt("Edit task:", currentTitle);
+    if (newTitle === null || newTitle === "") return;
+
+    fetch(`/update/${id}/`, {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({title: newTitle, completed: false})
+    }).then(() => loadTodos());
+}
+
+function toggleComplete(id, status) {
+    fetch(`/update/${id}/`, {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({completed: !status})
+    }).then(() => loadTodos());
+}
+
+loadTodos();
+</script>
+
+</body>
+</html>
